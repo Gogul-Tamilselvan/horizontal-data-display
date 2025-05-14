@@ -1,10 +1,10 @@
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
-import { Plus, X } from 'lucide-react';
+import { Plus, X, Printer } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 
 interface Column {
@@ -22,6 +22,7 @@ const TableCreator: React.FC = () => {
   const [rows, setRows] = useState<DataRow[]>([]);
   const [newColumnName, setNewColumnName] = useState('');
   const { toast } = useToast();
+  const tableRef = useRef<HTMLDivElement>(null);
 
   const addColumn = () => {
     if (!newColumnName.trim()) {
@@ -95,9 +96,14 @@ const TableCreator: React.FC = () => {
     setRows(updatedRows);
   };
 
+  // Print functionality
+  const handlePrint = () => {
+    window.print();
+  };
+
   return (
-    <div className="space-y-8">
-      <Card className="p-6">
+    <div className="space-y-8 print-full-height">
+      <Card className="p-6 no-print">
         <h2 className="text-2xl font-bold mb-4">Table Creator</h2>
 
         {/* Column Creation */}
@@ -145,60 +151,70 @@ const TableCreator: React.FC = () => {
         </div>
 
         {/* Add Row Button */}
-        <div className="mt-8">
+        <div className="mt-8 flex justify-between">
           <Button onClick={addRow} disabled={columns.length === 0}>
             <Plus className="w-4 h-4 mr-2" />
             Add Row
+          </Button>
+          <Button 
+            onClick={handlePrint}
+            variant="outline"
+            className="print-button"
+          >
+            <Printer className="w-4 h-4 mr-2" />
+            Print Table
           </Button>
         </div>
       </Card>
 
       {/* Data Table */}
       {columns.length > 0 && (
-        <Card className="p-6 overflow-x-auto">
-          <h3 className="text-lg font-medium mb-4">Data Table</h3>
-          
-          {rows.length === 0 ? (
-            <p className="text-muted-foreground">No data rows yet. Add a row to start.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="bg-table-header">
-                    {columns.map(column => (
-                      <th key={column.id} className="border border-table-border px-4 py-2 text-left">
-                        {column.name}
-                      </th>
-                    ))}
-                    <th className="border border-table-border px-4 py-2 w-16">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map(row => (
-                    <tr key={row.id} className="hover:bg-table-hover">
+        <Card className="p-6 overflow-x-auto print-table-container" ref={tableRef}>
+          <div className="print-container">
+            <h3 className="text-lg font-medium mb-4 print-header">Data Table</h3>
+            
+            {rows.length === 0 ? (
+              <p className="text-muted-foreground">No data rows yet. Add a row to start.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className="bg-table-header">
                       {columns.map(column => (
-                        <td key={`${row.id}-${column.id}`} className="border border-table-border px-4 py-2">
-                          <Input 
-                            value={row.cells[column.id] || ''}
-                            onChange={(e) => updateCellValue(row.id, column.id, e.target.value)}
-                            className="border-0 bg-transparent focus-visible:ring-0 px-0 h-8"
-                          />
-                        </td>
+                        <th key={column.id} className="border border-table-border px-4 py-2 text-left">
+                          {column.name}
+                        </th>
                       ))}
-                      <td className="border border-table-border px-4 py-2">
-                        <button
-                          onClick={() => removeRow(row.id)}
-                          className="text-muted-foreground hover:text-destructive"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      </td>
+                      <th className="border border-table-border px-4 py-2 w-16 no-print">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                  </thead>
+                  <tbody>
+                    {rows.map(row => (
+                      <tr key={row.id} className="hover:bg-table-hover">
+                        {columns.map(column => (
+                          <td key={`${row.id}-${column.id}`} className="border border-table-border px-4 py-2">
+                            <Input 
+                              value={row.cells[column.id] || ''}
+                              onChange={(e) => updateCellValue(row.id, column.id, e.target.value)}
+                              className="border-0 bg-transparent focus-visible:ring-0 px-0 h-8"
+                            />
+                          </td>
+                        ))}
+                        <td className="border border-table-border px-4 py-2 no-print">
+                          <button
+                            onClick={() => removeRow(row.id)}
+                            className="text-muted-foreground hover:text-destructive"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </Card>
       )}
     </div>
