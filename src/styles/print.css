@@ -8,7 +8,7 @@
   
   /* General page setup for A4 landscape */
   @page {
-    size: A4 landscape;
+    size: landscape;
     margin: 0.5cm;
   }
   
@@ -27,6 +27,7 @@
     page-break-inside: auto;
     border-collapse: collapse;
     table-layout: fixed; /* Ensures columns have equal width */
+    transform-origin: left top;
   }
   
   tr {

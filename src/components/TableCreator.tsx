@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/card';
-import { Plus, X, Printer } from 'lucide-react';
+import { Plus, X, Printer, Upload } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 
 interface Column {
@@ -23,6 +23,7 @@ const TableCreator: React.FC = () => {
   const [newColumnName, setNewColumnName] = useState('');
   const { toast } = useToast();
   const tableRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const addColumn = () => {
     if (!newColumnName.trim()) {
@@ -101,6 +102,69 @@ const TableCreator: React.FC = () => {
     window.print();
   };
 
+  // JSON import functionality
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const jsonData = JSON.parse(e.target?.result as string);
+        
+        // Process columns
+        if (Array.isArray(jsonData.columns)) {
+          const newColumns = jsonData.columns.map((col: any) => ({
+            id: `col-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+            name: col.name || 'Unnamed Column'
+          }));
+          
+          setColumns(newColumns);
+          
+          // Process rows
+          if (Array.isArray(jsonData.rows)) {
+            const newRows = jsonData.rows.map((rowData: any) => {
+              const id = `row-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+              const cells: { [key: string]: string } = {};
+              
+              newColumns.forEach((col, index) => {
+                cells[col.id] = rowData[index] || '';
+              });
+              
+              return { id, cells };
+            });
+            
+            setRows(newRows);
+          }
+          
+          toast({
+            title: 'Data imported successfully',
+            description: `Imported ${newColumns.length} columns and ${jsonData.rows?.length || 0} rows`,
+          });
+        } else {
+          throw new Error('Invalid JSON format');
+        }
+      } catch (error) {
+        toast({
+          title: 'Error importing data',
+          description: 'The JSON file has an invalid format',
+          variant: 'destructive',
+        });
+        console.error('Error importing JSON:', error);
+      }
+    };
+    reader.readAsText(file);
+    
+    // Reset the file input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
   return (
     <div className="space-y-8 print-full-height">
       <Card className="p-6 no-print">
@@ -150,12 +214,32 @@ const TableCreator: React.FC = () => {
           )}
         </div>
 
-        {/* Add Row Button */}
+        {/* Add Row Button and Action Buttons */}
         <div className="mt-8 flex justify-between">
-          <Button onClick={addRow} disabled={columns.length === 0}>
-            <Plus className="w-4 h-4 mr-2" />
-            Add Row
-          </Button>
+          <div className="flex gap-2">
+            <Button onClick={addRow} disabled={columns.length === 0}>
+              <Plus className="w-4 h-4 mr-2" />
+              Add Row
+            </Button>
+            
+            {/* Hidden file input for JSON import */}
+            <input
+              type="file"
+              ref={fileInputRef}
+              accept=".json"
+              onChange={handleFileChange}
+              className="hidden"
+            />
+            
+            <Button 
+              onClick={handleImportClick}
+              variant="outline"
+            >
+              <Upload className="w-4 h-4 mr-2" />
+              Import JSON
+            </Button>
+          </div>
+          
           <Button 
             onClick={handlePrint}
             variant="outline"
