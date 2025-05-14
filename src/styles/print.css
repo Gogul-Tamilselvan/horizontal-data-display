@@ -28,6 +28,8 @@
     border-collapse: collapse;
     table-layout: fixed; /* Ensures columns have equal width */
     transform-origin: left top;
+    transform: rotate(0deg); /* Ensure no rotation is applied */
+    max-width: 100%;
   }
   
   tr {
@@ -49,6 +51,7 @@
     box-shadow: none;
     padding: 0;
     margin: 0;
+    page-orientation: landscape;
   }
   
   /* Make sure the table spans from top to bottom */
@@ -61,10 +64,17 @@
   .print-table-container {
     flex-grow: 1;
     overflow: visible !important; /* Prevent overflow from being cut off */
+    width: 100%;
   }
   
   /* Remove any overflow constraints when printing */
   .overflow-x-auto {
     overflow: visible !important;
+  }
+  
+  /* Force landscape mode */
+  html, body {
+    width: 297mm; /* A4 width in landscape */
+    height: 210mm; /* A4 height in landscape */
   }
 }
